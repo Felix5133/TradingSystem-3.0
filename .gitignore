@@ -1,0 +1,14 @@
+*
+!/.gitignore
+!/audit.py
+!/tests/
+!/tests/*.py
+!/docs/
+!/docs/**/
+!/docs/**/*.md
+!/evidence/
+!/evidence/*.csv
+!/DEVELOPMENT_PLAN.md
+!/AUDIT.md
+!/AGENTS.md
+!/README.md

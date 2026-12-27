@@ -1,0 +1,7 @@
+left,right,start,end,days,correlation
+combo/all4_long,combo/sm_long,2020,2025,1455,0.977360032
+combo/all4_long,combo/sm_long,2026-01,2026-09,181,0.967418042
+combo/all4_long,v18_all4_long,2020,2025,1455,0.995232083
+combo/all4_long,v18_all4_long,2026-01,2026-09,181,0.992160674
+combo/sm_long,v18_sm_long,2020,2025,1455,0.992280729
+combo/sm_long,v18_sm_long,2026-01,2026-09,181,0.995290865
