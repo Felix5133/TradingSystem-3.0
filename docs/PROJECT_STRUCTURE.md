@@ -35,3 +35,8 @@
 - [研究端预检](../ts3/p5.py) 核实冻结身份和历史边界。[演练台账](../ts3/p5_custody.py) 处理预置清单、独占登记和回执。
 - [验证引擎](../ts3/p5_engine.py) 对规范化数据计算 24 个月选股、配对回放与独立核账。[合成演练](../ts3/p5_demo.py) 只写 .local/p5-demo/批次号，正式入口关闭。
 - [测试](../tests/test_p5.py) · [规格](SPEC/P5.md) · [预检结果](P5_RUN.md) · [本轮日志](LOGS/2026-12-28.md)
+
+## 独立保管端
+
+- [安装预检](../custody/Install-Archive.ps1)、[受限任务入口](../custody/Invoke-Archive.ps1)、[拒绝访问验收](../custody/Test-ResearchBoundary.ps1) 与 [Python 标准库归档器](../custody/archive.py) 独立于研究代码。私有目录、审批、归档数据库及心跳均不得进入仓库。
+- [规程](SPEC/CUSTODY.md) · [本机预检](CUSTODY_RUN.md) · [专项测试](../tests/test_custody.py)
