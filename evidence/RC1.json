@@ -1,0 +1,134 @@
+{
+  "body": {
+    "cash_net": 0.0,
+    "evidence": {
+      "p2_manifest": "3fcd57c9c3ed35d2c78645286474e0b843c2f9fe693e9d2efdabc62c50cee757",
+      "p3_manifest": "6f129f2787110aade80990501004fd4b9e04cc776650afcc6c25c66ccc45fa39",
+      "p3_runs": [
+        "43aea99d9e2748e1b4cac8f7d72e310c",
+        "6671351ab1a84762a637fe4e2cb39f62"
+      ],
+      "parent": "cf4a8d866b154527a850136ebc149969",
+      "registry": "bc19dae6ae6aceff8fd8477170914625e1be4d4537d6758ce31d85c14e2e26cd",
+      "targets": "bd84a358a1c2f17cf6a492de184a758118d27017dcdb99357ce37d66c510c327"
+    },
+    "history": {
+      "base": {
+        "annual": 0.1688376203338926,
+        "cash_min": 1.1966231533444898,
+        "cost": 1345660.4000766,
+        "drawdown": -0.21678736261322196,
+        "fills": 12501,
+        "net": 1.5548477015407283,
+        "sessions": 1455,
+        "sharpe": 0.9295393155155953,
+        "tax": 405177.0406830538,
+        "turnover": 36.808235893661404
+      },
+      "double": {
+        "annual": 0.16313271658295103,
+        "cash_min": 1.1838691432203632,
+        "cost": 2223159.6296081,
+        "drawdown": -0.2191171303157281,
+        "fills": 12533,
+        "net": 1.4807855089444666,
+        "sessions": 1455,
+        "sharpe": 0.9035582716132432,
+        "tax": 398475.3304588259,
+        "turnover": 36.80574881715191
+      }
+    },
+    "history_failures": [
+      "base.drawdown",
+      "double.drawdown"
+    ],
+    "p5": "NOT_RUN",
+    "replay_sha256": "9be89da1bb1c42560c2ac9275d7488c8bf297a29341c18b114b9d453e2e4b75e",
+    "settings": {
+      "contract": {
+        "annual_days": 242,
+        "attempts": 1,
+        "benchmark": "cash_only",
+        "borrowing": false,
+        "capital": 20000000,
+        "cash": "uninvested_balance",
+        "cash_rate": 0,
+        "commission_impact_multiple": {
+          "base": 1.0,
+          "double": 2.0
+        },
+        "commission_rate": 0.0003,
+        "currency": "CNY",
+        "deployable": false,
+        "derivatives": false,
+        "drift": "shares",
+        "execution": "next_open_sells_then_buys",
+        "holdout_allowed": false,
+        "impact_rate": 0.0005,
+        "leverage": false,
+        "long_only": true,
+        "market": "CN-SH-SZ",
+        "max_drawdown_loss": 0.2,
+        "max_prior_amount_fraction": 0.01,
+        "min_sharpe": {
+          "base": 0.8,
+          "double": 0.5
+        },
+        "minimum_commission": 5,
+        "net_must_beat_cash": true,
+        "paired_scenarios": true,
+        "prior_state": "cash",
+        "sample_months": 24,
+        "sell_stamp_rate": 0.0005,
+        "signal": "month_end_close",
+        "stock_weight_cap_at_target": 0.0125,
+        "strategy": "A01",
+        "target_by_band": {
+          "100-200": 0.25,
+          "20-50": 0.25,
+          "200-500": 0.25,
+          "50-100": 0.25
+        },
+        "transfer_rate": 1e-05,
+        "tuning_trials": 0,
+        "turnover": "actual_fills",
+        "version": "A01-RC1",
+        "withholding": "FIFO_cash_on_sale"
+      },
+      "runtime": {
+        "numpy": "2.0.2",
+        "pandas": "2.2.3",
+        "pyarrow": "24.0.0",
+        "python": "3.10.4"
+      },
+      "sha256": {
+        "docs/SPEC/P2.md": "013f1613432497296380b1a75828d622c093026b790be097fcbacab9ec911e9b",
+        "docs/SPEC/P3.md": "9da2f584d9c63615d4a7790e634bb5b3626ebf091080b8d85b762f69e57d633b",
+        "docs/SPEC/P4.md": "328d0cce31830a34ac427f34fc8045dbe996d37689d785ca327ea7de6c2d10ad",
+        "evidence/p2.csv": "a35199577b320d6752461c66d24eeb840b5b222b564def0446036df43269245c",
+        "evidence/p3_carry.csv": "3f9ec5077e779593294477e9e50ddf3d43b30b46793e274eba77825ec91d3660",
+        "evidence/p3_proxies.csv": "46eacfc69719f3e377189fbd0b0b25dfa8f34e9ee441b9658cfe57b834e4a8fc",
+        "evidence/p3_summary.csv": "9fe4dbeafdd9dd7f9c987b08f3dbd118e65126896e0496a3184d738bee9e893f",
+        "requirements-p2.txt": "097f23871f9718c85b06e20e517a185d95393cfbbf88651ac374fdb513a406c5",
+        "ts3/__init__.py": "aa4f063039e4b3f5c7e2850f63367540d05f7af83faa5574e456145a765530f8",
+        "ts3/catalog.py": "07eded48491f71bff2288a0c0ac62e7b056cb99d1298a67ab1067dd675f8dd9c",
+        "ts3/execution.py": "df2a3397b41056b46d432111f8c75fbf642cca0614dbf0822b5ccd685aa84729",
+        "ts3/factors.py": "2f2dfed65ab1f3bad26c0cae76cc891fcb56a3005922d5f6a4d8119353bfdc40",
+        "ts3/ledger.py": "3953252a34895bd6acc34a3b7d77cca76f641e20d6bae07644948bf7a1b230d8",
+        "ts3/market.py": "38c2e5530098497e64397fe5aabb74fadf6a80b5cf751c9cd33097d0c446dcf6",
+        "ts3/p2.py": "31fbb2c87c608bc4db90cfe838eb2903575ed68e75e2d0e764c534b676d9f54f",
+        "ts3/p2_audit.py": "880c673a264b93b348978b31626d02c13a402aacd5c8c302e7d8d25de437b5d5",
+        "ts3/p3.py": "1379338bdbbdfa07badaa7e573669b3327fecb4fe01546e630f6bc6468572981",
+        "ts3/p3_runs.py": "28884d7d98e03ce2e9b685a1c940a48576e9f5c608944635842641afb7a5aa3a",
+        "ts3/p4.py": "cdb2c999fa7c3e0820563cd98d42d63295a702dddd3cfd29a48b7489a062a0c4",
+        "ts3/policy.py": "363c9d382aa23dd9c81e46eade0d63b66259834829dbd56bee87bc2702d72eb2",
+        "ts3/portfolio.py": "403863fa7cd8cfdba88b215a1eda438fcc3de7a1a2c2abf6053e272d0b3b07b0",
+        "ts3/rc1.py": "1d47732b07f07fdd4c6c70391401c5ca6be1a031e3569d04fe5ec7560b4689c8",
+        "ts3/reconcile.py": "2275d73b66a7815ef247ef8d7978f5e4a9ef660a08cc07b01d80bd9914fe85c1",
+        "ts3/tax.py": "8729224fc1d64d813a4e675d7900a70a0d0148b7fed9e875d47711e424677fe8"
+      }
+    },
+    "state": "FROZEN_RESEARCH_ONLY"
+  },
+  "lock_sha256": "190ff7587c2bb4b85fa899f005c28a2fd9bb7bc3b7461f4ba21b32f0362efed5"
+}
