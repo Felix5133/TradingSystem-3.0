@@ -1,0 +1,2 @@
+version,rc1,status,reasons,as_of,excluded_through,last_complete_month,earliest_theoretical_start,earliest_theoretical_end,elapsed_full_months,required_months,registry_runs,latest_panel_end,eligible_windows,real_data_opened,attempt_spent_by_check,holdout_allowed,deployable
+A01-RC1,190ff7587c2bb4b85fa899f005c28a2fd9bb7bc3b7461f4ba21b32f0362efed5,BLOCKED,INSUFFICIENT_COMPLETE_MONTHS|NO_APPROVED_INDEPENDENT_DELIVERY|REAL_EXECUTION_DISABLED,2026-12-28,2026-11-30,2026-11,2027-01,2028-12,0,24,451,2026-09-30,0,False,False,False,False
