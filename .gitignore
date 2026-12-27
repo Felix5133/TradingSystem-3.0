@@ -12,3 +12,6 @@
 !/AUDIT.md
 !/AGENTS.md
 !/README.md
+
+!/ts3/
+!/ts3/*.py
