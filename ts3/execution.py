@@ -82,6 +82,7 @@ def replay(
     capital: float = DEFAULT_EQUITY_CAPITAL,
     cost_mult: float = 1.0,
     adv_cap_ratio: float = 0.01,
+    cash_dividends: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Execute long-only A-share targets on daily unadjusted quotes with strict T+1 open fills."""
     if (
@@ -119,6 +120,9 @@ def replay(
     names = {code: i for i, code in enumerate(idx.levels[1])}
     rows = np.empty(len(names), dtype=np.intp)
 
+    from .tax import Withholding
+    withholding = Withholding(cash_dividends) if cash_dividends is not None else None
+    tax_rows = []
     cash = peak = previous = float(capital)
     book: dict[str, _Position] = {}
     ledger: list[tuple] = []
@@ -130,6 +134,11 @@ def replay(
         rows.fill(-1)
         rows[name_ids[first:end]] = np.arange(first, end)
         date_int = day.year * 10000 + day.month * 100 + day.day
+        if withholding is not None:
+            def factor_at(code):
+                i = rows[names[code]]
+                return cols["factor"][i] if i >= 0 else np.nan
+            withholding.open(day, factor_at)
         traded = fees = loss = 0.0
         instructions: list[tuple[bool, str, float, int, str, int]] = []
         observations: dict[str, tuple[int | None, bool]] = {}
@@ -203,6 +212,7 @@ def replay(
                     qty = round_lot(code, qty * scale)
                 if not qty:
                     status = "cash"
+            tax = 0.
             breakdown = (0.0, 0.0, 0.0, 0.0)
             value = 0.0
             if qty:
@@ -213,12 +223,18 @@ def replay(
                 if cash + delta_cash < 0:
                     qty, value, breakdown, status = 0, 0.0, (0.0, 0.0, 0.0, 0.0), "cash"
                 else:
-                    cash += delta_cash
+                    if withholding is not None:
+                        tax = withholding.fill(code, day, qty if is_buy else -qty, p.factor)
+                    cash += delta_cash - tax
+                    if cash < 0:
+                        raise ValueError("insufficient cash after withholding")
                     fees += charge
                     traded += value
                     p.shares += qty if is_buy else -qty
                     p.pending -= qty if is_buy else -qty
                     status = "partial" if p.pending else "filled"
+            if withholding is not None:
+                tax_rows.append(tax)
             orders.append(
                 (
                     day,
@@ -317,6 +333,9 @@ def replay(
             "remaining",
         ],
     )
+    if withholding is not None:
+        orders_df["tax"] = tax_rows
+        ledger_df["tax"] = orders_df.groupby("date").tax.sum().reindex(dates, fill_value=0.)
     return ledger_df, orders_df, pd.DataFrame(
         holdings, columns=["date", "code", "shares", "close", "factor", "stale"]
     )

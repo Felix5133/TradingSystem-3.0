@@ -69,8 +69,8 @@ def load_panel(paths, dates):
     return panel
 
 
-def plans(paths, panel, dates):
-    ends = dates[~dates.to_period("M").duplicated(keep="last")][:-1]
+def plans(paths, panel, dates, *, signals=None):
+    ends = signals if signals is not None else dates[~dates.to_period("M").duplicated(keep="last")][:-1]
     require(len(ends) == 72, "expected 72 monthly signals")
     prices = m.load_warmup_ohlca(paths, panel)
     ds = SimpleNamespace(paths=paths, panel=panel, warmup_adj=prices["adj_close"],

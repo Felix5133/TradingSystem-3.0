@@ -188,3 +188,43 @@ def after_tax(
         dividend_events_matched=taxable_div_events,
     )
     return after_ledger, report
+
+
+class Withholding:
+    """按原始买入批次记录除息权利，只有实际卖出才扣现金。"""
+
+    def __init__(self, dividends):
+        self.events = {}
+        for row in dividends.itertuples():
+            self.events.setdefault(row.ex_date, {})[row.code] = float(row.div_per_share)
+        self.lots = {}
+
+    def open(self, day, factor_at):
+        for code, dividend in self.events.get(day, {}).items():
+            for lot in self.lots.get(code, ()):
+                factor = factor_at(code)
+                if np.isfinite(factor) and factor > 0:
+                    lot.shares *= factor / lot.factor
+                    lot.factor = factor
+                lot.dividends_per_share.append((lot.factor, dividend))
+
+    def fill(self, code, day, quantity, factor):
+        if quantity > 0:
+            self.lots.setdefault(code, deque()).append(_TaxLot(day, quantity, factor, []))
+            return 0.
+        remaining, tax = -quantity, 0.
+        lots = self.lots[code]
+        while remaining > 1e-6:
+            if not lots or lots[0].buy_date >= day:
+                raise ValueError("invalid FIFO balance")
+            lot = lots[0]
+            lot.shares *= factor / lot.factor
+            lot.factor = factor
+            take = min(remaining, lot.shares)
+            gross = sum(f * d for f, d in lot.dividends_per_share) * take / factor
+            tax += gross * dividend_tax_rate_for_holding_days((day - lot.buy_date).days)
+            remaining -= take
+            lot.shares -= take
+            if lot.shares <= 1e-6:
+                lots.popleft()
+        return tax

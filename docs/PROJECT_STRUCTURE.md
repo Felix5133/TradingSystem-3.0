@@ -18,3 +18,8 @@
 - [p2.py](../ts3/p2.py) 负责登记、历史回放与本机批次输出。[market.py](../ts3/market.py) 处理行情、财报和公司行动。[factors.py](../ts3/factors.py) 计算时点因子，[portfolio.py](../ts3/portfolio.py) 产生四档月度目标。
 - [execution.py](../ts3/execution.py) 模拟成交并生成现金、持仓及委托。[tax.py](../ts3/tax.py) 叠加 FIFO 红利税。[reconcile.py](../ts3/reconcile.py) 独立重建账户，[p2_audit.py](../ts3/p2_audit.py) 验证清单与两套基准。
 - [P2 测试](../tests/test_p2.py) 需要 [P2 依赖](../requirements-p2.txt)。.local/p2 只保存本机明细，不进 Git。
+
+## P3 统一账户和风险诊断
+
+- [批次与相位](../ts3/p3_runs.py)、[统一账户](../ts3/p3.py) 复用 P2 的行情、撮合及核账。仅 P3 启用现金扣税。本地目录为 .local/p3。
+- [指数代理](../ts3/p3_risk.py)、[双腿核算](../ts3/p3_carry.py)、[回归测试](../tests/test_p3.py) 和[结果](P3_RUN.md)。

@@ -8,7 +8,7 @@ import pandas as pd
 from .policy import require
 
 
-def fifo_tax(panel, fills, dividends, dates):
+def fifo_tax(panel, fills, dividends, dates, by_sale=None):
     # 把股份换成不随复权变化的单位。每单位累计分红，卖出时扣除建仓前累计值。
     codes = set(fills.code)
     events = dividends[dividends.code.isin(codes) & dividends.ex_date.isin(dates)]
@@ -38,7 +38,10 @@ def fifo_tax(panel, fills, dividends, dates):
                 age = (day - bought).days
                 require(age > 0, "same-day sale")
                 rate = .20 if age <= 30 else .10 if age <= 365 else 0.
-                taxes[day] += taken * (totals[code] - base) * rate
+                charge = taken * (totals[code] - base) * rate
+                taxes[day] += charge
+                if by_sale is not None:
+                    by_sale[day, code] += charge
                 units -= taken
                 if (balance - taken) * factor <= 1e-6:
                     lots[code].popleft()
@@ -47,7 +50,7 @@ def fifo_tax(panel, fills, dividends, dates):
     return np.array([taxes[d] for d in dates])
 
 
-def audit_orders(panel, orders, dates):
+def audit_orders(panel, orders, dates, cost_mult=1.):
     require(orders.date.isin(dates).all() and orders.signal_date.isin(dates).all()
             and (orders.signal_date < orders.date).all(), "invalid execution date")
     require(not orders.duplicated(["date", "code"]).any() and orders.side.isin(["buy", "sell"]).all(),
@@ -73,21 +76,25 @@ def audit_orders(panel, orders, dates):
     limit = np.floor(trades.pre_close * (1 + np.where(sell, -rate, rate)) * 100 + .50000001) / 100
     require(np.where(sell, trades.price > limit + 1e-7, trades.price < limit - 1e-7).all(), "limit fill")
     value = trades.price * trades.quantity
-    expected = np.column_stack([np.maximum(5, .0003 * value),
+    expected = np.column_stack([np.maximum(5, .0003 * value) * cost_mult,
                                 value * np.where(trades.date < "2022-04-29", .00002, .00001),
                                 value * sell * np.where(trades.date < "2023-08-28", .001, .0005),
-                                .0005 * value])
+                                .0005 * value * cost_mult])
     np.testing.assert_allclose(trades[fees], expected, rtol=0, atol=1e-8)
     np.testing.assert_allclose(trades.costs, expected.sum(axis=1), rtol=0, atol=1e-8)
     np.testing.assert_allclose(trades.notional, value, rtol=0, atol=1e-8)
     return trades
 
 
-def reconcile(panel, orders, holdings, daily, dividends, initial):
+def reconcile(panel, orders, holdings, daily, dividends, initial, *, cash_tax=False, cost_mult=1.):
     dates = daily.index
     require(dates.equals(panel.index.unique("date")) and dates.is_unique, "ledger dates")
-    trades = audit_orders(panel, orders, dates)
-    taxes = fifo_tax(panel, trades, dividends, dates)
+    trades = audit_orders(panel, orders, dates, cost_mult)
+    sales = defaultdict(float)
+    taxes = fifo_tax(panel, trades, dividends, dates, sales)
+    if cash_tax:
+        np.testing.assert_allclose(orders.tax, [sales[r.date, r.code] for r in orders.itertuples()],
+                                   rtol=0, atol=1e-6, equal_nan=False)
     changes = defaultdict(dict)
     for t in trades.itertuples():
         changes[t.date][t.code] = t
@@ -142,6 +149,8 @@ def reconcile(panel, orders, holdings, daily, dividends, initial):
         for code, state in book.items():
             h = reported[day][code]
             require(state == (h.shares, h.close, h.factor, h.stale), f"position {day} {code}")
+        if cash_tax:
+            cash -= taxes[n]
         require(cash >= -1e-5, "negative cash")
         equity = cash + sum(q * p for q, p, _, _ in book.values())
         rows.append((cash, equity, fee, losses, notional / previous, len(book),
@@ -149,14 +158,17 @@ def reconcile(panel, orders, holdings, daily, dividends, initial):
         previous = equity
     audit = pd.DataFrame(rows, index=dates, columns=["cash", "equity", "costs", "writeoff",
                                                       "turnover", "positions", "stale", "returns"])
-    audit["post_tax"] = taxes
-    audit["post_returns"] = audit.returns - taxes / audit.equity.shift(fill_value=initial)
-    audit["post_equity"] = initial * (1 + audit.post_returns).cumprod()
-    audit["post_drawdown"] = audit.post_equity / audit.post_equity.cummax() - 1
     audit["drawdown"] = audit.equity / audit.equity.cummax() - 1
-    audit["post_cash"] = audit.cash * audit.post_equity / audit.equity
-    audit["post_turnover"] = audit.turnover
-    audit["post_costs"] = audit.costs + taxes
+    if cash_tax:
+        audit["tax"] = taxes
+    else:
+        audit["post_tax"] = taxes
+        audit["post_returns"] = audit.returns - taxes / audit.equity.shift(fill_value=initial)
+        audit["post_equity"] = initial * (1 + audit.post_returns).cumprod()
+        audit["post_drawdown"] = audit.post_equity / audit.post_equity.cummax() - 1
+        audit["post_cash"] = audit.cash * audit.post_equity / audit.equity
+        audit["post_turnover"] = audit.turnover
+        audit["post_costs"] = audit.costs + taxes
     require(set(daily.columns) == set(audit.columns), "unexpected ledger columns")
     for col in audit:
         tol = 1e-10 if col.endswith(("returns", "turnover", "drawdown")) else 1e-5
