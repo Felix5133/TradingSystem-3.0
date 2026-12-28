@@ -40,3 +40,9 @@
 
 - [安装预检](../custody/Install-Archive.ps1)、[受限任务入口](../custody/Invoke-Archive.ps1)、[拒绝访问验收](../custody/Test-ResearchBoundary.ps1) 与 [Python 标准库归档器](../custody/archive.py) 独立于研究代码。私有目录、审批、归档数据库及心跳均不得进入仓库。
 - [规程](SPEC/CUSTODY.md) · [本机预检](CUSTODY_RUN.md) · [专项测试](../tests/test_custody.py)
+
+### 本机空库技术验收
+
+- [本机恢复与任务验收](../custody/Resume-Lab.ps1) 由提权管理员检查账户和运行时、复查批处理登录权、注册及校验禁用任务。[保管员自注册](../custody/Register-LabTasks.ps1)及[原生注册检查](../custody/Register-LabNative.ps1)均被 Windows 拒绝，不要重复运行。仅限当前这组已核验二进制和空投递目录。详见[本轮日志](LOGS/2026-12-28.md)。
+- [前台空库验收](../custody/Start-EmptyLab.ps1) 为历史备用入口，两项后台任务启用期间不得并行运行。禁止投放任何审批或样本。
+- [管理员限定更新器](../custody/Update-AdminRegistration.ps1) 校验本机旧脚本与替换版本。[注册分支测试](../tests/Test-CustodyRegistration.ps1) 使用模拟任务目录，不写策略或任务。

@@ -11,12 +11,13 @@ $name = 'QuantVerifier'
 $taskName = 'QuantVerifier-A01-Archive'
 $monitorName = 'QuantVerifier-A01-Health'
 $exe = Join-Path $PSHOME 'pwsh.exe'
+$registration = Join-Path $PSScriptRoot 'Resume-Lab.ps1'
+if ((Get-FileHash -LiteralPath $registration).Hash -ne '90BFC2AAAC06E2E3B67CABA79F2753919F2D8A9DCC0D5A2FBFB1F6B0EFE74B02') {throw 'Registration script drift'}
 $archive = Join-Path $PSScriptRoot 'archive.py'
 $worker = Join-Path $PSScriptRoot 'Invoke-Archive.ps1'
 $admin = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator)
-$tools = 'New-LocalUser','Get-LocalUser','Enable-LocalUser','New-ScheduledTaskSettingsSet',
-    'New-ScheduledTaskPrincipal','New-ScheduledTaskAction','New-ScheduledTaskTrigger','Register-ScheduledTask'
+$tools = 'New-LocalUser','Get-LocalUser','Enable-LocalUser','Disable-LocalUser','Get-ScheduledTask','gpupdate.exe'
 foreach ($tool in $tools) { Get-Command $tool -ErrorAction Stop | Out-Null }
 $archiveHash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
 $workerHash = (Get-FileHash -LiteralPath $worker -Algorithm SHA256).Hash
@@ -50,7 +51,7 @@ foreach ($file in @($PythonExe,$exe)) {
 if ((Get-FileHash -LiteralPath $PythonExe -Algorithm SHA256).Hash -ne $PythonSha256) {
     throw 'Python binary differs from the independent approval.'
 }
-if ((Get-Item -LiteralPath 'C:\ProgramData').Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
+if ((Get-Item -LiteralPath 'C:\ProgramData' -Force).Attributes.HasFlag([IO.FileAttributes]::ReparsePoint)) {
     throw 'Redirected parent directory.'
 }
 $secret = Read-Host 'Independent custodian only: enter a unique password' -AsSecureString
@@ -91,17 +92,11 @@ foreach ($source in $archive,$worker) {
 }
 @{ VerifierSID=$user.SID.Value; Python=$PythonExe; PythonSHA256=$PythonSha256; ArchiveSHA256=$archiveHash;
    WorkerSHA256=$workerHash } | ConvertTo-Json | Set-Content -LiteralPath "$root\bin\policy.json" -Encoding utf8NoBOM
-$principal = New-ScheduledTaskPrincipal -UserId "$env:COMPUTERNAME\$name" -LogonType S4U -RunLevel Limited
-foreach ($job in @(
-    @{ Name=$taskName; Action='Tick'; At='20:30' },
-    @{ Name=$monitorName; Action='Status'; At='09:00' }
-)) {
-    $arguments = '-NoLogo -NoProfile -NonInteractive -File "C:\ProgramData\QuantVerifier\bin\Invoke-Archive.ps1" -Action ' + $job.Action
-    $action = New-ScheduledTaskAction -Execute $exe -WorkingDirectory "$root\bin" -Argument $arguments
-    $trigger = New-ScheduledTaskTrigger -Daily -At $job.At
-    $settings = New-ScheduledTaskSettingsSet -Disable -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 4)
-    Register-ScheduledTask -TaskName $job.Name -Action $action -Trigger $trigger -Settings $settings -Principal $principal | Out-Null
-    if ((Get-ScheduledTask -TaskName $job.Name).State -ne 'Disabled') { throw 'Unexpected task state.' }
+Enable-LocalUser -SID $user.SID -ErrorAction Stop
+try {
+    & $registration -Stage Prepare
+} catch {
+    Disable-LocalUser -SID $user.SID -ErrorAction Stop
+    throw
 }
-Enable-LocalUser -SID $user.SID
 Write-Output 'Account provisioned. Tasks remain disabled pending independent acceptance.'

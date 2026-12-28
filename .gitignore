@@ -21,3 +21,4 @@
 !/custody/
 !/custody/*.py
 !/custody/*.ps1
+!/tests/Test-CustodyRegistration.ps1

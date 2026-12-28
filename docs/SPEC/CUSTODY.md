@@ -6,7 +6,17 @@
 
 研究端只保留代码和合成测试。未来资料由独立保管方取得，独立管理员检查来源、时点、交易日历、血缘、修订及交付摘要，在受信机器上投放。禁止研究员提前打开、下载、预览、同步、导出新行情或在其他项目中使用该窗口。研究员若有本机管理员权限，应选用研究员无管理权的独立主机。管理员、保管人和可信交付方属于信任边界。各项目须持续申报新增接触，任何工具都无法自动发现未申报的接触。
 
-保管端仅逐块保存交付字节与核验完整性，不解析行情、不计算收益、不访问网络、不读取研究端数据库和交易凭据。计划任务使用普通账户 S4U，依赖本机可读文件，不依赖网络共享或 EFS。相关限制见 [Microsoft Task Scheduler 登录类型](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_logon_type)。保管库完全独立于 P1 研究登记与 P5 演练台账，无真实验证启动或导出接口。即使归档齐全也只能等待复核。
+保管端仅逐块保存交付字节与核验完整性，不解析行情、不计算收益、不访问网络、不读取研究端数据库和交易凭据。计划任务由提权管理员注册，以普通账户 QuantVerifier 运行。优先 S4U，仅在实际注册返回 0x80070005 时允许使用 Password。两种方式都只处理本机文件。Password 登录不具备 S4U 的网络访问限制，不能以此推断网络隔离，正式使用前须另验。相关限制见 [Microsoft Task Scheduler 登录类型](https://learn.microsoft.com/en-us/windows/win32/api/taskschd/ne-taskschd-task_logon_type)。保管库完全独立于 P1 研究登记与 P5 演练台账，无真实验证启动或导出接口。即使归档齐全也只能等待复核。
+
+## 本机技术验收的管理员注册（2026-12-28 修订）
+
+本机已存在账户和目录，使用[管理员续装入口](../../custody/Resume-Lab.ps1)；禁止再运行原来的自注册脚本。仅允许已审核的本机 PowerShell、Python、归档器、入口摘要和空投递目录。现有 ACL、管理员组、普通用户组、二进制与工作脚本不作变更。整个过程不接收样本，任务默认禁用。
+
+1. 管理员在保护目录核对修订后的脚本及审批摘要。旧部署可用[限定版本更新器](../../custody/Update-AdminRegistration.ps1)，通过 -SourceDirectory 指定已审查的 custody 源目录。更新器核对旧版本并备份为 .prior 后更新。更新器自动进入 Prepare，不能与旧安装程序重复执行。
+2. Prepare 先检查 ACL、SID、账户状态、空目录和任务冲突。启用账户，仅向对应 SID 补 SeBatchLogonRight，已存在则不重复授予。执行 gpupdate /force 后复查；拒绝策略命中、权限消失或刷新失败则停止。管理员检查本地和上级拒绝策略，禁止删除其他成员。参见 [LsaAddAccountRights](https://learn.microsoft.com/en-us/windows/win32/api/ntsecapi/nf-ntsecapi-lsaaddaccountrights)。
+3. 优先由管理员通过计划任务 COM 接口注册 S4U。只有创建时的 0x80070005 触发安全密码输入。记录原始 HRESULT 和 Operational 日志是否开启，不改日志设置。密码只在受保护的管理员交互窗口输入，使用 SecureString 接收，提交给 Windows 注册接口时须在进程内短暂转换，脚本不将密码写入文件、命令行、任务参数或日志。凭据持久化由 Windows 负责，密码更改后需要重新核实任务。参见 [任务安全上下文](https://learn.microsoft.com/en-us/windows/win32/taskschd/security-contexts-for-running-tasks) 与 [任务注册接口](https://learn.microsoft.com/en-us/windows/win32/taskschd/taskfolder-registertaskdefinition)。
+4. 管理员用 Resume-Lab.ps1 -Stage Check 复查两项处于 Disabled、Limited、同一登录模式、固定 SID/本地账户、时间、命令和工作目录。Check 不启动任务。部分已有或异常任务先停下检查，不自动覆盖已有任务。只有另行批准空库启动时才使用 Start，先关闭旧的前台会话。
+5. 失败保留批处理权限检查结果与已创建的禁用任务，先核对实际状态。回退时仅移除本轮明确新增的授权，原有授权不得删除；如需恢复脚本，复核备份摘要后由管理员恢复。保留账户、台账和历史。
 
 ## 独立管理员操作
 
@@ -16,7 +26,7 @@
        ./custody/Install-Archive.ps1 -WhatIf
        ./custody/Install-Archive.ps1 -PythonExe $trustedPython -PythonSha256 $approvedPythonHash -ReviewedPackageSha256 $approvedPackageHash
 
-3. 安装程序拒绝占用既有账户、目录和同名任务。先创建禁用的本机普通账户 QuantVerifier，在 ProgramData 下同名私有目录建立不继承的 ACL。仅 SYSTEM 和 Administrators 完全控制，QuantVerifier 对 bin、approval、inbox 只读执行，对 state、health 可修改。安装时校验 ACL 和程序摘要，注册两个禁用的任务后才启用账户。异常时停止，由独立管理员核查残留，不覆盖旧内容。研究端不参与安装或持有验证员身份。
+3. 安装程序拒绝占用既有账户、目录和同名任务。先创建禁用的本机普通账户 QuantVerifier，在 ProgramData 下同名私有目录建立不继承的 ACL。仅 SYSTEM 和 Administrators 完全控制，QuantVerifier 对 bin、approval、inbox 只读执行，对 state、health 可修改。安装时校验 ACL 和程序摘要，先启用账户、授予并复核批处理登录权，再由管理员注册两个禁用任务。异常时停止，由独立管理员核查残留，不覆盖旧内容。研究端不参与安装或持有验证员身份。
 4. 保管员在受保护的 bin 中以 QuantVerifier 身份执行以下命令。Init 只允许在全空的 state 下执行一次。Tick 没有审批时应返回 WAITING_PLAN。Status 只检查心跳。必须验证文件所有者与 ACL，新增子项仅继承所在私有目录的授权，不能把带原 ACL 的交付文件直接移动进来。
 
        ./Invoke-Archive.ps1 -Action Init
